@@ -1,12 +1,6 @@
-#include <ui_utils.h>
+#include "reader.h"
 
-typedef struct {
-  int fd;
-  uint64_t buffer_size;
-  char *buffer;
-} Reader;
-
-Reader *reader_open(Arena *arena, const char *path, uint64_t buffer_size) {
+Reader *reader_open(Arena *arena, const char *path, u64 buffer_size) {
   Reader *reader = {0};
   int fd;
 
@@ -20,7 +14,9 @@ Reader *reader_open(Arena *arena, const char *path, uint64_t buffer_size) {
   return reader;
 }
 
-void reader_advance(Reader *self, uint32_t *start, uint32_t *end) {
+int reader_advance(Reader *self, u32 *start, u32 *end) {
+  int bytesRead = 0;
+
   if (*end > self->buffer_size) {
     if (*start == 0) {
       /* TODO(roberto): maybe reallocate the buffer instead of crashing */
@@ -28,10 +24,15 @@ void reader_advance(Reader *self, uint32_t *start, uint32_t *end) {
     }
 
     assert_errno(lseek(self->fd, *start * -1, SEEK_CUR));
-    assert_errno(read(self->fd, self->buffer, self->buffer_size));
+    assert_errno(bytesRead = read(self->fd, self->buffer, self->buffer_size));
+
     *end -= *start;
     *start = 0;
   }
+
+  return bytesRead == EOF;
 }
+
+void reader_reset(Reader *self) { assert_errno(lseek(self->fd, 0, SEEK_SET)); }
 
 void reader_close(Reader *self) { close(self->fd); }

@@ -1,5 +1,5 @@
 project(
-  'ui',
+  'ruim',
   'c',
   meson_version: '>= 1.3.0',
   version: '0.1',
@@ -19,5 +19,4 @@ add_global_arguments(compile_args, language: ['c'])
 
 ui_include = include_directories('include')
 
-subdir('library')
-subdir('uicc')
+subdir('compiler')

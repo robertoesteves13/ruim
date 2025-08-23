@@ -41,6 +41,7 @@ UI_INTERNAL void __crash_error(const char *message, const char *file,
   crash_errno()
 
 #define assert_errno(expr)                                                     \
+  (expr);                                                                      \
   if (errno != 0)                                                              \
   crash_errno()
 
@@ -53,16 +54,35 @@ UI_INTERNAL void __crash_error(const char *message, const char *file,
   crash_error("assertion failed")
 
 typedef struct {
-  uint64_t size;
+  u64 size;
   const char *buf;
 } String;
 
-String string_slice(const char *cStr) {
+static String string_slice(const char *cStr) {
   String str = {0};
   str.size = strlen(cStr);
   str.buf = cStr;
 
   return str;
+}
+
+static int string_compare(String *s1, String *s2) {
+  if (s1->size != s2->size) {
+    return s1->size - s2->size;
+  }
+
+  return memcmp(s1->buf, s2->buf, s1->size);
+}
+
+static void *string_copy(String *dest, String *src) { return memcpy(dest, src, 2); }
+
+static int string_compare_literal(String *s1, const char *s2) {
+  u64 len = strlen(s2);
+  if (s1->size != len) {
+    return s1->size - len;
+  }
+
+  return memcmp(s1->buf, s2, s1->size);
 }
 
 typedef struct {
@@ -71,25 +91,26 @@ typedef struct {
   u8 *buffer;
 } Arena;
 
-Arena *arena_init(void) {
-  Arena *arena = malloc(sizeof(Arena));
+static Arena *arena_init(void) {
+  Arena *arena = (Arena *)malloc(sizeof(Arena));
   size_t page_size = sysconf(_SC_PAGE_SIZE);
   arena->capacity = page_size * 4;
 
-  assert_mmap(arena->buffer = mmap(0, arena->capacity, PROT_READ | PROT_WRITE,
-                                   MAP_PRIVATE | MAP_ANONYMOUS, 0, 0));
+  assert_mmap(arena->buffer =
+                  (u8 *)mmap(0, arena->capacity, PROT_READ | PROT_WRITE,
+                             MAP_PRIVATE | MAP_ANONYMOUS, 0, 0));
 
   return arena;
 }
 
-void *arena_alloc(Arena *arena, u64 size, u8 align) {
+static void *arena_alloc(Arena *arena, u64 size, u8 align) {
   void *mem;
   u8 offset;
 
   u64 available = arena->capacity - arena->size;
   if (size > available) {
-    assert_mmap(arena->buffer = mremap(arena->buffer, arena->size,
-                                       arena->size + (available * 2), 0));
+    assert_mmap(arena->buffer = (u8 *)mremap(arena->buffer, arena->size,
+                                             arena->size + (available * 2), 0));
   }
 
   mem = &(arena->buffer[arena->size]);
@@ -99,12 +120,12 @@ void *arena_alloc(Arena *arena, u64 size, u8 align) {
   return mem;
 }
 
-void arena_zero(Arena *arena) {
+static void arena_zero(Arena *arena) {
   arena->size = 0;
   memset(arena->buffer, 0, arena->size);
 }
 
-void arena_free(Arena *arena) {
+static void arena_free(Arena *arena) {
   if (munmap(arena->buffer, arena->capacity) == -1) {
     crash_error("can't unmap arena");
   }
@@ -119,15 +140,15 @@ typedef struct {
   u64 initial;
 } ArenaTemp;
 
-ArenaTemp *arena_temp(Arena *arena) {
-  ArenaTemp *temp = malloc(sizeof(ArenaTemp));
+static ArenaTemp *arena_temp(Arena *arena) {
+  ArenaTemp *temp = (ArenaTemp *)malloc(sizeof(ArenaTemp));
   temp->arena = arena;
   temp->initial = arena->size;
 
   return temp;
 }
 
-void arena_temp_free(ArenaTemp *temp) {
+static void arena_temp_free(ArenaTemp *temp) {
   temp->arena->size = temp->initial;
   free(temp);
 }
