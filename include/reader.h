@@ -5,7 +5,7 @@
 
 typedef struct {
   int fd;
-  uint64_t buffer_size;
+  u64 buffer_size;
   char *buffer;
 } Reader;
 

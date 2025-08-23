@@ -1,3 +1,4 @@
+#define UTILS_IMPLEMENTATION
 #include <utils.h>
 
 int main(int argc, char **argv) {

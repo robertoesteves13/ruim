@@ -1,6 +1,5 @@
-#include "reader.h"
-#include "utils.h"
 
+#include "reader.h"
 #include <string.h>
 
 typedef enum {

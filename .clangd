@@ -1,0 +1,12 @@
+CompileFlags:
+  Add: 
+    - -std=c89
+    - -Wno-unused-includes
+    - -Wno-unused-import
+Index:
+  Background: Build
+Diagnostics:
+  Suppress: 
+    - unused-includes
+    - misc-unused-includes
+  UnusedIncludes: false

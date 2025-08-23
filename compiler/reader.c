@@ -1,4 +1,5 @@
 #include "reader.h"
+#include "utils.h"
 
 Reader *reader_open(Arena *arena, const char *path, u64 buffer_size) {
   Reader *reader = {0};
