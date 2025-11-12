@@ -34,6 +34,14 @@ int reader_advance(Reader *self, u32 *start, u32 *end) {
   return bytesRead == EOF;
 }
 
+String reader_get_slice(Reader *self, u32 start, u32 end) {
+  String str;
+  str.buf = &(self->buffer[start]);
+  str.size = end;
+
+  return str;
+}
+
 void reader_reset(Reader *self) { assert_errno(lseek(self->fd, 0, SEEK_SET)); }
 
 void reader_close(Reader *self) { close(self->fd); }

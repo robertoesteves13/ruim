@@ -16,7 +16,9 @@ elif host_machine.system() == 'windows'
 endif
 
 add_global_arguments(compile_args, language: ['c'])
+add_global_arguments('-ggdb', language : 'c')
 
 ui_include = include_directories('include')
 
 subdir('compiler')
+subdir('gui')
