@@ -35,6 +35,8 @@ int string_compare(String *s1, String *s2);
 void *string_copy(String *dest, String *src);
 int string_compare_literal(String *s1, const char *s2);
 
+#define string_println(string) printf("%.*s\n", (int)string.size, string.buf)
+
 typedef struct {
   u64 size;
   u64 capacity;
