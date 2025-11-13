@@ -1,43 +1,27 @@
 #ifndef RUIM_GUI_WINDOW
 #define RUIM_GUI_WINDOW
 
+#include "renderer.h"
+
 #include <xcb/xcb.h>
 
-typedef enum {
-  RUIM_TOPLEVEL_X11 = 1,
-  RUIM_TOPLEVEL_WAYLAND = 2,
-  RUIM_TOPLEVEL_COCOA = 3,
-  RUIM_TOPLEVEL_WIN32 = 4
-} RuimToplevelBackendType;
-
-typedef struct {
+struct ruim_toplevelBackend {
   RuimToplevelBackendType type;
   void *data;
-} RuimToplevelBackend;
+};
 
 int RuimToplevelBackendInit(RuimToplevelBackend *backend);
 int RuimToplevelBackendDeinit(RuimToplevelBackend *backend);
 
-typedef enum { RUIM_TOPLEVEL_WINDOW = 1 } RuimToplevelType;
-
-typedef enum {
-  RUIM_TOPLEVEL_EVENT_KEYUP,
-  RUIM_TOPLEVEL_EVENT_KEYDOWN,
-  RUIM_TOPLEVEL_EVENT_MOUSEUP,
-  RUIM_TOPLEVEL_EVENT_MOUSEDOWN,
-  RUIM_TOPLEVEL_EVENT_WINDOW,
-  RUIM_TOPLEVEL_EVENT_REDRAW
-} RuimToplevelEventType;
-
-typedef struct {
+struct ruim_toplevelEventKey {
   uint32_t keycode;
-} RuimToplevelEventKey;
+};
 
-typedef struct {
+struct ruim_toplevelEventMouse {
   uint32_t keycode;
   uint16_t x;
   uint16_t y;
-} RuimToplevelEventMouse;
+};
 
 struct ruim_coordinates {
   uint16_t x;
@@ -46,10 +30,7 @@ struct ruim_coordinates {
   uint16_t height;
 };
 
-typedef struct ruim_coordinates RuimToplevelEventWindow;
-typedef struct ruim_coordinates RuimToplevelEventRedraw;
-
-typedef struct {
+struct ruim_toplevelEvent {
   RuimToplevelEventType type;
   union {
     RuimToplevelEventWindow window;
@@ -57,14 +38,14 @@ typedef struct {
     RuimToplevelEventKey key;
     RuimToplevelEventMouse mouse;
   } data;
-} RuimToplevelEvent;
+};
 
-typedef struct {
+struct ruim_toplevel {
   RuimToplevelType type;
   RuimToplevelBackend *backend;
 
   void *data;
-} RuimToplevel;
+};
 
 int RuimToplevelCreate(RuimToplevel *toplevel, RuimToplevelType type);
 int RuimToplevelDestroy(RuimToplevel *toplevel);
@@ -72,5 +53,26 @@ int RuimToplevelDestroy(RuimToplevel *toplevel);
 int RuimToplevelDisplay(RuimToplevel *toplevel);
 
 int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event);
+
+/*
+ * Internal code
+ * TODO(roberto): expose it to public later
+ * TODO(roberto): improve error handling for X11
+ * (https://xcb.freedesktop.org/PublicApi/#xcb_connection_has_error)
+ */
+
+struct backend_x11 {
+  const xcb_setup_t *setup;
+  xcb_screen_t *screen;
+  xcb_connection_t *connection;
+  RuimSurfaceEGL surface;
+  int screen_num;
+};
+
+struct toplevel_x11 {
+  uint32_t event_mask;
+  uint32_t *event_values;
+  xcb_window_t window;
+};
 
 #endif

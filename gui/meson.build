@@ -1,7 +1,11 @@
 gui_include = include_directories('include')
-gui_sources = files('window.c', 'main.c')
+gui_sources = files('window.c', 'main.c', 'renderer.c')
 
-gui_deps = dependency('xcb')
+gui_deps = [
+  dependency('xcb'),
+  dependency('egl'),
+  dependency('glesv2')
+]
 
 executable(
   'ruim',

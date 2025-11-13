@@ -1,4 +1,5 @@
 #include "./include/window.h"
+#include "renderer.h"
 
 #include <unistd.h>
 
@@ -6,26 +7,6 @@
 #include <stdlib.h>
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
-
-/*
- * Internal code
- * TODO(roberto): expose it to public later
- * TODO(roberto): improve error handling for X11
- * (https://xcb.freedesktop.org/PublicApi/#xcb_connection_has_error)
- */
-
-struct backend_x11 {
-  const xcb_setup_t *setup;
-  xcb_screen_t *screen;
-  xcb_connection_t *connection;
-  int screen_num;
-};
-
-struct toplevel_x11 {
-  uint32_t event_mask;
-  uint32_t *event_values;
-  xcb_window_t window;
-};
 
 /*
  * Public code
