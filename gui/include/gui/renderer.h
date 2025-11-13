@@ -5,7 +5,7 @@
 #include <EGL/eglplatform.h>
 #include <GLES2/gl2.h>
 
-#include "types.h"
+#include "gui/types.h"
 
 struct ruim_surfaceEGL {
   EGLDisplay display;

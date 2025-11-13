@@ -1,7 +1,7 @@
 #include <string.h>
 
-#include "compiler.h"
-#include "reader.h"
+#include "internal/compiler.h"
+#include "internal/reader.h"
 
 TokenList token_list_new(Arena *arena, u64 capacity) {
   TokenList list;

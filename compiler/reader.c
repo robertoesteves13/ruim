@@ -1,8 +1,8 @@
-#include "reader.h"
-#include "utils.h"
+#include "internal/reader.h"
+#include "internal/utils.h"
 
 Reader *reader_open(Arena *arena, const char *path, u64 buffer_size) {
-  Reader *reader = {0};
+  Reader *reader;
   int fd;
 
   assert_failure(fd = open(path, O_RDONLY, O_NOFOLLOW), -1);

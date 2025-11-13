@@ -1,6 +1,10 @@
-#include "include/window.h"
+#define UTILS_IMPLEMENTATION
+#include "internal/utils.h"
+
+#include "gui/window.h"
 
 #include <stdio.h>
+#include <string.h>
 
 void treat_xcb_error(int code) {
   switch (code) {
@@ -28,6 +32,10 @@ int main(int argc, char **argv) {
   RuimToplevel toplevel;
   RuimToplevelEvent event;
   int err;
+
+  memset(&backend, 0, sizeof(backend));
+  memset(&toplevel, 0, sizeof(toplevel));
+  memset(&event, 0, sizeof(event));
 
   if ((err = RuimToplevelBackendInit(&backend)) != 0) {
     treat_xcb_error(err);

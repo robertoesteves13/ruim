@@ -1,7 +1,8 @@
 #define UTILS_IMPLEMENTATION
-#include "compiler.h"
-#include "reader.h"
-#include "utils.h"
+#include "internal/utils.h"
+
+#include "internal/compiler.h"
+#include "internal/reader.h"
 
 typedef enum compiler_flags {
   None = 0,

@@ -1,10 +1,10 @@
-gui_include = include_directories('include')
+gui_include = include_directories('include', '../include')
 gui_sources = files('window.c', 'main.c', 'renderer.c')
 
 gui_deps = [
-  dependency('xcb'),
   dependency('egl'),
-  dependency('glesv2')
+  dependency('glesv2'),
+  dependency('xcb')
 ]
 
 executable(

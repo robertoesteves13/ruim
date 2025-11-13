@@ -1,8 +1,8 @@
 #ifndef UI_COMPILER
 #define UI_COMPILER
 
-#include "reader.h"
-#include "utils.h"
+#include "internal/reader.h"
+#include "internal/utils.h"
 
 typedef enum {
   TOKEN_IDENTIFIER,

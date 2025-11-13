@@ -1,5 +1,6 @@
-#include "./include/window.h"
-#include "renderer.h"
+#include "gui/window.h"
+#include "gui/renderer.h"
+#include "internal/utils.h"
 
 #include <unistd.h>
 
@@ -8,15 +9,43 @@
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
 
+void handle_xcb_errors(xcb_generic_event_t *event) {
+  xcb_generic_error_t *error;
+  if (event->response_type == 0) {
+    error = (xcb_generic_error_t *)event;
+    fprintf(stderr, "Asynchronous XCB error: %d\n", error->error_code);
+
+    switch (error->error_code) {
+    case XCB_WINDOW:
+      crash_error("Invalid window error\n");
+    case XCB_PIXMAP:
+      crash_error("Invalid pixmap error\n");
+    case XCB_ATOM:
+      crash_error("Invalid atom error\n");
+    case XCB_VALUE:
+      crash_error("Invalid value error\n");
+    case XCB_MATCH:
+      crash_error("Match error (incompatible parameters)\n");
+    case XCB_DRAWABLE:
+      crash_error("Invalid drawable error\n");
+    case XCB_ACCESS:
+      crash_error("Access denied error\n");
+    case XCB_ALLOC:
+      crash_error("Resource allocation error\n");
+    default:
+      crash_error("Unknown error\n");
+    }
+  }
+}
+
 /*
- * Public code
  * TODO(roberto): create allocator interface for custom allocators
  */
 
 int RuimToplevelBackendInit(RuimToplevelBackend *backend) {
   int error;
   if (backend == NULL) {
-    return -1;
+    crash_error("some crash");
   }
 
   if (backend->type == 0) {
@@ -42,7 +71,8 @@ int RuimToplevelBackendInit(RuimToplevelBackend *backend) {
     backend->data = (void *)x11;
   } break;
   default:
-    return -1;
+    printf("%d\n", backend->type);
+    crash_error("some crash");
   }
 
   return 0;
@@ -50,7 +80,7 @@ int RuimToplevelBackendInit(RuimToplevelBackend *backend) {
 
 int RuimToplevelBackendDeinit(RuimToplevelBackend *backend) {
   if (backend == NULL || backend->type == 0) {
-    return -1;
+    crash_error("some crash");
   }
 
   switch (backend->type) {
@@ -59,7 +89,7 @@ int RuimToplevelBackendDeinit(RuimToplevelBackend *backend) {
     xcb_disconnect(x11->connection);
   } break;
   default:
-    return -1;
+    crash_error("some crash");
   }
 
   free(backend->data);
@@ -68,11 +98,11 @@ int RuimToplevelBackendDeinit(RuimToplevelBackend *backend) {
 
 int RuimToplevelCreate(RuimToplevel *toplevel, RuimToplevelType type) {
   if (type && type != RUIM_TOPLEVEL_WINDOW) {
-    return -1;
+    crash_error("some crash");
   }
 
   if (toplevel->backend == NULL) {
-    return -1;
+    crash_error("some crash");
   }
 
   switch (toplevel->backend->type) {
@@ -104,7 +134,7 @@ int RuimToplevelCreate(RuimToplevel *toplevel, RuimToplevelType type) {
     toplevel->data = (void *)x11_toplevel;
   } break;
   default:
-    return -1;
+    crash_error("some crash");
   }
 
   return 0;
@@ -112,7 +142,7 @@ int RuimToplevelCreate(RuimToplevel *toplevel, RuimToplevelType type) {
 
 int RuimToplevelDisplay(RuimToplevel *toplevel) {
   if (toplevel == NULL) {
-    return -1;
+    crash_error("some crash");
   }
 
   switch (toplevel->backend->type) {
@@ -126,20 +156,20 @@ int RuimToplevelDisplay(RuimToplevel *toplevel) {
     xcb_flush(x11_backend->connection);
   } break;
   default:
-    return -1;
+    crash_error("some crash");
   }
 
   return 0;
 }
 
 int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event) {
-  struct backend_x11 *x11_backend =
-      (struct backend_x11 *)toplevel->backend->data;
-  xcb_generic_event_t *x11_event;
-  x11_event = xcb_poll_for_event(x11_backend->connection);
-
   switch (toplevel->backend->type) {
   case RUIM_TOPLEVEL_X11: {
+    struct backend_x11 *x11_backend =
+        (struct backend_x11 *)toplevel->backend->data;
+    xcb_generic_event_t *x11_event;
+    x11_event = xcb_poll_for_event(x11_backend->connection);
+
     if (x11_event != NULL) {
       switch (x11_event->response_type & ~0x80) {
       case XCB_EXPOSE: {
@@ -202,12 +232,14 @@ int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event) {
       default:
         break;
       }
+    } else {
+      handle_xcb_errors(x11_event);
     }
 
     free(x11_event);
   } break;
   default:
-    return -1;
+    crash_error("some crash");
   }
 
   return 0;
@@ -215,7 +247,7 @@ int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event) {
 
 int RuimToplevelDestroy(RuimToplevel *toplevel) {
   if (toplevel == NULL) {
-    return -1;
+    crash_error("some crash");
   }
 
   switch (toplevel->type) {
@@ -223,7 +255,7 @@ int RuimToplevelDestroy(RuimToplevel *toplevel) {
     free(toplevel->data);
   } break;
   default:
-    return -1;
+    crash_error("some crash");
   }
 
   return 0;

@@ -1,7 +1,7 @@
 #ifndef UI_READER
 #define UI_READER
 
-#include <utils.h>
+#include "internal/utils.h"
 
 typedef struct {
   int fd;
