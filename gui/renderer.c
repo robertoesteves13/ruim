@@ -1,5 +1,6 @@
 #include "gui/renderer.h"
 #include "gui/window.h"
+#include "internal/utils.h"
 
 #include <stddef.h>
 #include <stdio.h>
@@ -60,12 +61,11 @@ void crash_egl(const char *expr, const char *file, int line) {
       crash_egl(#expr, __FILE__, __LINE__);                                    \
   } while (0)
 
-RuimSurfaceEGL RuimInitEGL(RuimToplevel *toplevel) {
+void RuimInitEGL(RuimToplevel *toplevel) {
   RuimSurfaceEGL ruimSurface;
   EGLint version_major, version_minor;
   EGLConfig config;
   EGLint num_config;
-  EGLint queriedRenderBuffer;
   struct toplevel_x11 *x11_toplevel = (struct toplevel_x11 *)toplevel->data;
   struct backend_x11 *x11_backend =
       (struct backend_x11 *)toplevel->backend->data;
@@ -89,18 +89,23 @@ RuimSurfaceEGL RuimInitEGL(RuimToplevel *toplevel) {
 
   /* egl-contexts collect all state descriptions needed required for operation
    */
-  EGLint ctxattr[] = {EGL_CONTEXT_MAJOR_VERSION,
-                      2,
-                      EGL_CONTEXT_MINOR_VERSION,
-                      2,
-                      EGL_CONTEXT_OPENGL_PROFILE_MASK,
-                      EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
-                      EGL_NONE};
+  EGLint ctxattr[] = {EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION,
+                      0, EGL_NONE};
 
-  ruimSurface.display =
-      eglGetDisplay((EGLNativeDisplayType *)x11_backend->connection);
+  const char *client_extensions =
+      eglQueryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
 
-  assert_egl(ruimSurface.display != EGL_NO_SURFACE);
+  if (!client_extensions) {
+    abort();
+  }
+  if (!strstr(client_extensions, "EGL_EXT_platform_xcb")) {
+    abort();
+  }
+
+  ruimSurface.display = eglGetPlatformDisplay(EGL_PLATFORM_XCB_EXT,
+                                              x11_backend->connection, NULL);
+
+  assert_egl(ruimSurface.display);
 
   assert_egl(
       eglInitialize(ruimSurface.display, &version_major, &version_minor));
@@ -109,20 +114,27 @@ RuimSurfaceEGL RuimInitEGL(RuimToplevel *toplevel) {
                              &num_config));
   assert_egl(eglBindAPI(EGL_OPENGL_ES_API));
 
-  ruimSurface.surface =
-      eglCreateWindowSurface(ruimSurface.display, config,
-                             (EGLNativeWindowType)x11_toplevel->window, NULL);
+  ruimSurface.surface = eglCreatePlatformWindowSurface(
+      ruimSurface.display, config, &x11_toplevel->window, NULL);
+  assert_egl(ruimSurface.surface);
 
-  assert_egl(ruimSurface.surface != EGL_NO_SURFACE);
   ruimSurface.context =
       eglCreateContext(ruimSurface.display, config, EGL_NO_CONTEXT, ctxattr);
-  assert_egl(ruimSurface.context != EGL_NO_CONTEXT);
+  assert_egl(ruimSurface.context);
 
   assert_egl(eglMakeCurrent(ruimSurface.display, ruimSurface.surface,
-                            EGL_RENDER_BUFFER, &queriedRenderBuffer));
+                            ruimSurface.surface, ruimSurface.context));
   assert_egl(eglSwapInterval(ruimSurface.display, 1));
 
-  return ruimSurface;
+  x11_backend->surface = ruimSurface;
+}
+
+EGLBoolean RuimSwapEGL(RuimToplevel *toplevel) {
+  struct backend_x11 *x11_backend =
+      (struct backend_x11 *)toplevel->backend->data;
+
+  return eglSwapBuffers(x11_backend->surface.display,
+                        x11_backend->surface.surface);
 }
 
 void RuimDeinitEGL(RuimSurfaceEGL *eglCtx) {

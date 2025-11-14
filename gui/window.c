@@ -9,32 +9,27 @@
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
 
-void handle_xcb_errors(xcb_generic_event_t *event) {
-  xcb_generic_error_t *error;
-  if (event->response_type == 0) {
-    error = (xcb_generic_error_t *)event;
-    fprintf(stderr, "Asynchronous XCB error: %d\n", error->error_code);
-
-    switch (error->error_code) {
-    case XCB_WINDOW:
-      crash_error("Invalid window error\n");
-    case XCB_PIXMAP:
-      crash_error("Invalid pixmap error\n");
-    case XCB_ATOM:
-      crash_error("Invalid atom error\n");
-    case XCB_VALUE:
-      crash_error("Invalid value error\n");
-    case XCB_MATCH:
-      crash_error("Match error (incompatible parameters)\n");
-    case XCB_DRAWABLE:
-      crash_error("Invalid drawable error\n");
-    case XCB_ACCESS:
-      crash_error("Access denied error\n");
-    case XCB_ALLOC:
-      crash_error("Resource allocation error\n");
-    default:
-      crash_error("Unknown error\n");
-    }
+/* TODO(roberto): put the correct error values */
+void handle_xcb_errors(int error) {
+  switch (error) {
+  case XCB_WINDOW:
+    crash_error("Invalid window error\n");
+  case XCB_PIXMAP:
+    crash_error("Invalid pixmap error\n");
+  case XCB_ATOM:
+    crash_error("Invalid atom error\n");
+  case XCB_VALUE:
+    crash_error("Invalid value error\n");
+  case XCB_MATCH:
+    crash_error("Match error (incompatible parameters)\n");
+  case XCB_DRAWABLE:
+    crash_error("Invalid drawable error\n");
+  case XCB_ACCESS:
+    crash_error("Access denied error\n");
+  case XCB_ALLOC:
+    crash_error("Resource allocation error\n");
+  default:
+    crash_error("Unknown error\n");
   }
 }
 
@@ -163,11 +158,15 @@ int RuimToplevelDisplay(RuimToplevel *toplevel) {
 }
 
 int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event) {
+  int error;
+
   switch (toplevel->backend->type) {
   case RUIM_TOPLEVEL_X11: {
     struct backend_x11 *x11_backend =
         (struct backend_x11 *)toplevel->backend->data;
     xcb_generic_event_t *x11_event;
+    /* FIXME(roberto): make it actually poll */
+    /* FIXME(roberto): too laggy */
     x11_event = xcb_poll_for_event(x11_backend->connection);
 
     if (x11_event != NULL) {
@@ -232,8 +231,9 @@ int RuimToplevelPoll(RuimToplevel *toplevel, RuimToplevelEvent *event) {
       default:
         break;
       }
-    } else {
-      handle_xcb_errors(x11_event);
+    } else if ((error = xcb_connection_has_error(x11_backend->connection)) !=
+               0) {
+      handle_xcb_errors(error);
     }
 
     free(x11_event);

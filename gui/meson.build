@@ -1,5 +1,5 @@
 gui_include = include_directories('include', '../include')
-gui_sources = files('window.c', 'main.c', 'renderer.c')
+gui_sources = files('window.c', 'main.c', 'renderer.c', 'renderer_gles.c')
 
 gui_deps = [
   dependency('egl'),

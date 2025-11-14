@@ -23,6 +23,7 @@ typedef unsigned char RuimToplevelType;
 #define RUIM_TOPLEVEL_WINDOW ((RuimToplevelType)1)
 
 typedef unsigned char RuimToplevelEventType;
+#define RUIM_TOPLEVEL_EVENT_NOTHING ((RuimToplevelEventType)0)
 #define RUIM_TOPLEVEL_EVENT_KEYUP ((RuimToplevelEventType)1)
 #define RUIM_TOPLEVEL_EVENT_KEYDOWN ((RuimToplevelEventType)2)
 #define RUIM_TOPLEVEL_EVENT_MOUSEUP ((RuimToplevelEventType)3)

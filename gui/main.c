@@ -1,3 +1,4 @@
+#include "gui/renderer.h"
 #define UTILS_IMPLEMENTATION
 #include "internal/utils.h"
 
@@ -28,6 +29,7 @@ void treat_xcb_error(int code) {
 }
 
 int main(int argc, char **argv) {
+  struct ruim_rendererGLES renderer;
   RuimToplevelBackend backend;
   RuimToplevel toplevel;
   RuimToplevelEvent event;
@@ -49,9 +51,26 @@ int main(int argc, char **argv) {
   }
 
   RuimToplevelDisplay(&toplevel);
+  RuimInitEGL(&toplevel);
+  renderer = RuimSetupGLES();
 
   while (!RuimToplevelPoll(&toplevel, &event)) {
-    /* Event handling here */
+    switch (event.type) {
+    case RUIM_TOPLEVEL_EVENT_REDRAW: {
+      RuimRenderGLES(&renderer);
+      RuimSwapEGL(&toplevel);
+    } break;
+    case RUIM_TOPLEVEL_EVENT_WINDOW: {
+      RuimResizeGLES(&renderer, &event);
+    } break;
+    case RUIM_TOPLEVEL_EVENT_MOUSEDOWN: {
+    } break;
+    case RUIM_TOPLEVEL_EVENT_NOTHING: {
+
+    } break;
+    }
+
+    event.type = 0;
   }
 
   RuimToplevelDestroy(&toplevel);
